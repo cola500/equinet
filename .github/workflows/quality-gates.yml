@@ -64,7 +64,9 @@ jobs:
   e2e-tests:
     name: E2E Tests
     if: github.base_ref != 'staging' && github.ref_name != 'staging'
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, where Playwright 1.57 cannot
+    # install chromium. Unpin together with a Playwright upgrade.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       # Dummy URL for prisma generate during npm ci (overridden after supabase start)
@@ -159,7 +161,8 @@ jobs:
   offline-smoke:
     name: Offline E2E Smoke
     if: github.base_ref != 'staging' && github.ref_name != 'staging'
-    runs-on: ubuntu-latest
+    # Pinned for the same reason as e2e-tests (Playwright 1.57 vs ubuntu 26.04).
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:54322/postgres
