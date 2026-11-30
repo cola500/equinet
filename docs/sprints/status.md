@@ -3,7 +3,7 @@ title: "Sprint Status -- Live"
 description: "Delad statusfil som alla Claude-sessioner uppdaterar vid commit"
 category: sprint
 status: active
-last_updated: 2026-10-24
+last_updated: 2026-11-30
 sections:
   - Aktiv sprint
   - Tidigare sprintar
@@ -16,11 +16,23 @@ sections:
 
 > **Instruktion:** Uppdatera denna fil vid varje commit. Tech lead laser den for review och koordinering.
 
+> **Ny sprint?** Utgå från [SPRINT-TEMPLATE.md](SPRINT-TEMPLATE.md), mallen för specifikationsdrivna sprintar. Första exempel: [Återställningssprint – november 2026](aterstallning-2026-11.md).
+
 ## Aktiv sprint
 
 > **Nuläge (2026-06-07):** Ingen numrerad sprint pågår. Arbetet sedan S67 körs som **ad-hoc slices** (t.ex. Dagens rutt, CI-gate på staging, backlog-hygien — PR #367–373) och spåras i den kanoniska **[backlog.md](backlog.md)** ("Aktiva produktspår" + "Arkiv / Done"). Senast avslutade numrerade sprint: **S67**.
 
 > **Readiness-sprint (2026-10-16) — AVSLUTAD:** [Customer Purchase Readiness](customer-purchase-readiness-2026-10.md) — gap-to-live-genomlysning inför skarpa kunder, personuppgifter och betalningar. R0–R4 och [retro](../retrospectives/2026-10-16-customer-purchase-readiness-retro.md) genomförda; klassning **`NOT READY`** (D1 säljarmodell olöst, P0-slices öppna). Nästa: våg 0–1 enligt R4. Prioriterade slices: se R4-beslut i sprintdokumentet och [backlog.md](backlog.md#live-betalningar-production-readiness). Agentöverlämningar: [docs/agent-handoffs/](../agent-handoffs/README.md).
+
+> **Återställningssprint (2026-11-30) — PLANERAD:** [Återställningssprint – november 2026](aterstallning-2026-11.md). Mål: återställ CI, återfå extern övervakning av produktionen och verifiera en namngiven releasekandidat på staging inför ett separat produktionsbeslut. Sprintstart väntar på Johans besked.
+
+| Beslut / scenario | Status |
+|---|---|
+| D1 – CI | **done.** [#582](https://github.com/cola500/equinet/pull/582) mergad som `1886241d`; [Quality Gates på `main`](https://github.com/cola500/equinet/actions/runs/46451034401) grön |
+| SC-OPS-001 · CI | **verifierat** 2026-11-30 (`supabase@2.122.0`, E2E och Offline E2E på `ubuntu-24.04`) |
+| D2 / SC-OPS-002 · prodövervakning | väntar på läsåtkomst (UptimeRobot, Vercel Firewall) och Johans beslut |
+| D3 – kandidat-SHA och stagingdeploy | väntar på Johans beslut |
+| D4 / SC-OPS-003, SC-OPS-004 · stagingdemo, genomförande och betalning | väntar på D3 och separata klartecken |
 
 **Slice C3+C2 (2026-10-24) — PÅGÅR:** Utförd tidigast vid sluttid (BR-BOOK-001) och betalning först efter utförd (BR-PAY-001). Kontrakt: [booking-completion-payment.md](../specifications/implementation/booking-completion-payment.md). Branch `feature/c3-c2-booking-completion-payment`.
 
