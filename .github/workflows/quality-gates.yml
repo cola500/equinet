@@ -7,6 +7,14 @@ on:
   push:
     branches: [main, staging]
 
+env:
+  # Pin the Supabase CLI used by `npx supabase` in the E2E, offline and
+  # migration jobs. Unpinned npx pulled CLI 3.x from 2026-11-02, which rejects
+  # the `[inbucket]` section in supabase/config.toml and broke every PR.
+  # 2.122.0 is the last version seen green (run 41184696477, 2026-10-31).
+  # Upgrade to 3.x deliberately, together with the config.toml migration.
+  SUPABASE_CLI_VERSION: "2.122.0"
+
 jobs:
   # Unit tests with coverage enforcement
   unit-tests:
@@ -76,11 +84,11 @@ jobs:
         run: npm ci
 
       - name: Start Supabase local dev
-        run: npx supabase start
+        run: npx supabase@${SUPABASE_CLI_VERSION} start
 
       - name: Export Supabase keys
         run: |
-          SUPABASE_STATUS=$(npx supabase status -o json)
+          SUPABASE_STATUS=$(npx supabase@${SUPABASE_CLI_VERSION} status -o json)
           # Use localhost instead of 127.0.0.1 for consistent cookie domain
           SUPABASE_URL=$(echo $SUPABASE_STATUS | jq -r '.API_URL' | sed 's/127.0.0.1/localhost/')
           echo "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL" >> $GITHUB_ENV
@@ -143,7 +151,7 @@ jobs:
 
       - name: Stop Supabase
         if: always()
-        run: npx supabase stop
+        run: npx supabase@${SUPABASE_CLI_VERSION} stop
 
   # Offline E2E smoke -- production build with Service Worker on port 3001
   # Tungt Playwright-jobb: kör på main och stackade PR:er, hoppas över på
@@ -170,11 +178,11 @@ jobs:
         run: npm ci
 
       - name: Start Supabase local dev
-        run: npx supabase start
+        run: npx supabase@${SUPABASE_CLI_VERSION} start
 
       - name: Export Supabase keys
         run: |
-          SUPABASE_STATUS=$(npx supabase status -o json)
+          SUPABASE_STATUS=$(npx supabase@${SUPABASE_CLI_VERSION} status -o json)
           SUPABASE_URL=$(echo $SUPABASE_STATUS | jq -r '.API_URL' | sed 's/127.0.0.1/localhost/')
           echo "NEXT_PUBLIC_SUPABASE_URL=$SUPABASE_URL" >> $GITHUB_ENV
           echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(echo $SUPABASE_STATUS | jq -r '.ANON_KEY')" >> $GITHUB_ENV
@@ -238,7 +246,7 @@ jobs:
 
       - name: Stop Supabase
         if: always()
-        run: npx supabase stop
+        run: npx supabase@${SUPABASE_CLI_VERSION} stop
 
   # TypeScript type checking
   type-check:
@@ -390,11 +398,11 @@ jobs:
         run: npm ci
 
       - name: Start Supabase local dev (matchar prod-miljön)
-        run: npx supabase start
+        run: npx supabase@${SUPABASE_CLI_VERSION} start
 
       - name: Export Supabase DATABASE_URL
         run: |
-          SUPABASE_STATUS=$(npx supabase status -o json)
+          SUPABASE_STATUS=$(npx supabase@${SUPABASE_CLI_VERSION} status -o json)
           DB_URL=$(echo $SUPABASE_STATUS | jq -r '.DB_URL' | sed 's/127.0.0.1/localhost/')
           echo "DATABASE_URL=$DB_URL" >> $GITHUB_ENV
           echo "DIRECT_DATABASE_URL=$DB_URL" >> $GITHUB_ENV
@@ -422,7 +430,7 @@ jobs:
 
       - name: Stop Supabase
         if: always()
-        run: npx supabase stop
+        run: npx supabase@${SUPABASE_CLI_VERSION} stop
 
   # Final status check
   quality-gate-passed:
