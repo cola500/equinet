@@ -1,10 +1,10 @@
 ---
 title: "Claude Code – överlämning"
-description: "Claude Codes tillfälliga överlämning: hälsocheck 2026-11-30, uppföljning och låsning av Supabase CLI i CI"
+description: "Claude Codes tillfälliga överlämning: hälsocheck 2026-11-30, CI-lagning i #582 och granskning av utkastet till återställningssprint"
 category: sprint
 status: active
 last_updated: 2026-11-30
-tags: [agents, collaboration, handoff, operations, health-check, ci]
+tags: [agents, collaboration, handoff, operations, health-check, ci, sprint-review]
 sections:
   - Gjort
   - Verifierat
@@ -17,38 +17,55 @@ sections:
 # Claude Code – överlämning
 
 **Senast uppdaterad:** 2026-11-30\
-**Aktuell uppgift:** Hälsocheck av staging och prod, uppföljning och D1 (återställa CI genom att låsa Supabase CLI och Ubuntu-versionen för E2E).\
-**Branch eller worktree:** `ci/pin-supabase-cli` (från `main` `19709ee4`). [PR #582](https://github.com/cola500/equinet/pull/582). Får inte mergas utan Johan.\
-**Status:** PR #582 har CLI-låsningen och, på Johans begäran, låsningen till ubuntu-24.04. Väntar på en ny Quality Gate-körning. Brandväggen, releasekandidaten, omseedningen och betaltestet väntar på beslut från Johan.
+**Aktuell uppgift:** Hälsocheck, CI-lagning (D1) och granskning av utkastet till återställningssprint.\
+**Branch eller worktree:** `ci/pin-supabase-cli` (från `main` `19709ee4`), [PR #582](https://github.com/cola500/equinet/pull/582). Får inte mergas utan Johan.\
+**Status:** #582 är grön och mergebar. Merge och sprintstart väntar på Johans beslut.
 
 ## Gjort
 
-- Hälsocheck och uppföljning med enbart läsande kontroller via Vercel, Supabase, Stripe-sandbox, GitHub, Gmail (UptimeRobot) och Playwright.
-- D1: `quality-gates.yml` har fått `env.SUPABASE_CLI_VERSION: "2.122.0"`, och alla 9 anrop av `npx supabase` använder den. E2E- och Offline-jobben har `runs-on: ubuntu-24.04`. Inget annat är ändrat.
+- Hälsocheck och uppföljning, bara med läsande kontroller.
+- D1 i #582: Supabase CLI låst till `2.122.0` (`env.SUPABASE_CLI_VERSION`, 9 anrop), och E2E- och Offline-jobben låsta till `ubuntu-24.04`.
+- Granskat utkastet till återställningssprint (SC-OPS-001–004) mot den här handoffen och `docs/specifications/`.
 
 ## Verifierat
 
-- `[läst]` CI är grön med CLI 2.122.0 på `main` 2026-10-31 ([körning 41184696477](https://github.com/cola500/equinet/actions/runs/41184696477)). Den fallerar med 3.0.0 från 2026-11-02 ([41544051145](https://github.com/cola500/equinet/actions/runs/41544051145)) och med 3.3.0 ([45287232224](https://github.com/cola500/equinet/actions/runs/45287232224)). Felet: `inbucket in supabase/config.toml is no longer supported`. Körningarna tar samma väg fram till `npx supabase start`, och PR-branchen är `main` plus bara en beroendeuppdatering. Branch protection kräver `Quality Gate Passed`, så alla merges blockeras (#581 `BLOCKED`).
-- `[läst]` Första körningen på PR:en ([46447694008](https://github.com/cola500/equinet/actions/runs/46447694008)) använde `supabase@2.122.0`. Migration From Scratch och enhetstesterna blev gröna. E2E och Offline E2E föll på ett tidigare dolt fel: `Playwright does not support chromium on ubuntu26.04-x64`. Den gröna körningen 10-31 gick på `ubuntu-24.04`, medan `ubuntu-latest` nu är 26.04. Repot har Playwright 1.57.0, och senaste version är 1.65.1.
-- `[körd]` Prod: UptimeRobot (monitor 802197408) kontrollerar `https://equinet-app.vercel.app/api/health`. Ett vanligt anrop ger `429` med `x-vercel-mitigated: challenge`, både där och på custom-domänen.
-- `[läst]` UptimeRobot visar 0 % upptid i oktober. Senaste DOWN-larmet kom 2026-04-05 och inget UP-larm har kommit sedan dess. Prod har alltså i praktiken saknat extern övervakning i cirka 8 månader. Attack Challenge Mode är dokumenterat PÅ (`production-deploy-plan.md`), men varför det slogs på är inte dokumenterat.
-- `[läst]` Staging och prod kör `6c33337f`, och `main` (`19709ee4`) ligger 74 commits före. Seeden räknar datumen utifrån dagens datum, så en omkörning ger kommande bokningar.
-- `[körd]` Staging har 0 rader i `Payment`, alltså har genomförande → betalning aldrig provats där. Stripe-sandboxen delas med lokal utveckling och E2E: dess senaste betalningar hör till bokningar som inte finns på staging.
-- Inte verifierat: `PAYMENT_PROVIDER` på staging (dokumentationen säger emot sig själv), Vercels brandväggskonfiguration och om bypass-regler finns på Hobby-planen.
+- `[läst]` CI: grön på `main` 2026-10-31 med CLI 2.122.0 och `ubuntu-24.04` ([41184696477](https://github.com/cola500/equinet/actions/runs/41184696477)). Fallerar från 2026-11-02 med CLI 3.x: `inbucket ... no longer supported` ([41544051145](https://github.com/cola500/equinet/actions/runs/41544051145)). Bakom det låg ett andra fel på `ubuntu-latest` = 26.04: `Playwright does not support chromium on ubuntu26.04-x64` ([46447694008](https://github.com/cola500/equinet/actions/runs/46447694008)).
+- `[läst]` #582 på `75f61def` ([46448759486](https://github.com/cola500/equinet/actions/runs/46448759486)): alla jobb gröna och `Quality Gate Passed` grön.
+  - E2E: 16 passerade. Offline E2E: 10 passerade. Båda körde `ubuntu-24.04` och `supabase@2.122.0`.
+  - Enhetstester: 418 testfiler passerade och 1 hoppades över. Coverage 80,08 % rader.
+  - `mergeStateStatus: CLEAN`.
+- `[körd]` Prod: UptimeRobot (monitor 802197408) kontrollerar `equinet-app.vercel.app/api/health` och får `429` med `x-vercel-mitigated: challenge`. `[läst]` Upptiden var 0 % i oktober, och monitorn har stått som DOWN sedan 2026-04-05. Det finns alltså i praktiken ingen extern övervakning av prod.
+- `[läst]` Staging och prod kör `6c33337f`. `main` ligger 74 commits före, utan nya migrationer. `[körd]` Staging har 0 rader i `Payment`.
+- `[läst]` Seeden skapar bekräftade bokningar bara 2–10 dagar framåt. Bokningar som redan har passerat är `completed`. Kördagen för Dagens rutt hamnar två dagar framåt.
 
 ## Beslut eller frågor till Johan
 
-1. **Verifierat:** CI-felet kommer från den olåsta CLI-versionen. UptimeRobot är blind för prod. Betalflödet är aldrig provat på staging.
-2. **Osäkert:** varför Attack Challenge Mode slogs på, om CLI 3.x har fler brytande ändringar och vilket värde `PAYMENT_PROVIDER` har på staging.
-3. **Beslut:** D1 är tagen (ja). Kvar: D2 brandväggen (A: bypass för UptimeRobot, B: läget av, C: oförändrat), D3 releasekandidat, D4 omseedning och skrivande betaltest på staging.
-4. **Rekommendation:** merga CI-lagningen när den är grön. Titta sedan i Firewall-vyn innan D2. Ta därefter releasekandidaten på staging, med omseedning och verifiering, och prod sist.
-5. **Kan fortsätta utan beslut:** läsande env-audit och `vercel firewall status` efter `vercel login`.
+1. **Verifierat:** CI är återställd i #582. Utkastets regel-ID:n BR-BOOK-001 och BR-PAY-001 finns. Seeden saknar en bekräftad bokning vars sluttid har passerat.
+2. **Osäkert:**
+   - Vilken gateway staging använder (dokumentationen säger både `stripe` och `mock`).
+   - Om bypass-regler finns på Hobby-planen.
+   - Om UptimeRobot har en funktion för testlarm.
+   - Varför Attack Challenge Mode slogs på.
+3. **Beslut:**
+   - Merge av #582.
+   - SC-OPS-004 efter sluttiden: (a) vänta minst 2 dygn, (b) skapa en egen bokning med "+ Bokning", eller (c) ändra i databasen (avråds).
+   - D2: monitor-URL, keyword-monitor på `"status":"ok"` och skyddsalternativ A, B eller C.
+   - Om SC-OPS-scenarierna ska ligga i sprintdokumentet (rekommenderat) eller i `contracts/`.
+4. **Rekommendation:** sprinten är lagom avgränsad, men den behöver kompletteras:
+   - Skriv in stagingdeployen av kandidaten i avgränsningen.
+   - Lista de kända avvikelserna: "Alla (18)" mot 20 i bokningslistan, migrationen `20260906120000` i prod och Dependabot-PR:erna.
+   - Låt SC-OPS-004 hänvisa till SC-BOOK-001/002/005 och SC-PAY-001/003.
+   - Registrera beloppet i betaltestet men bedöm det inte, eftersom Q-PAY-003 är öppen.
+   - Filtrera Stripe-belägg på `metadata.bookingId`, eftersom sandboxen delas.
+5. **Kan fortsätta utan beslut:** läsande env-audit och `vercel firewall status` när Johan har kört `vercel login`.
 
 ## Rekommenderat nästa steg
 
-1. Vänta på den nya Quality Gate-körningen i #582. Kontrollera `supabase@2.122.0` och `Image: ubuntu-24.04` i E2E-loggen, och att alla jobb blir gröna.
-2. Efter merge: kommentera `@dependabot rebase` på #577–#581.
-3. Senare, i egna PR:er: uppgradera till CLI 3.x tillsammans med `[inbucket]` → `[local_smtp]`, och uppgradera Playwright så att låsningen till ubuntu-24.04 kan tas bort.
+1. Johan mergar #582. Kontrollera sedan att Quality Gates blir grön på `main`, och kommentera `@dependabot rebase` på #577–#581.
+2. Johan loggar in i Vercel. Läs Firewall-vyn och kör `audit:staging-env:safe`. Därefter beslutar Johan om D2.
+3. D3: kandidat-SHA → `preview/candidate` → stagingdeploy. Sedan omseedning (Johan matar in databas-URL:en) och SC-OPS-003.
+4. D4: SC-OPS-004 enligt den valda vägen, efter separat klartecken.
+5. Senare, i egna PR:er: CLI 3.x med `[local_smtp]`, och en Playwright-uppgradering som tar bort låsningen till ubuntu-24.04.
 
 ## Rör inte
 
@@ -57,6 +74,6 @@ sections:
 
 ## Relaterade filer och PR
 
-- `.github/workflows/quality-gates.yml`, `supabase/config.toml`, `.github/workflows/deploy-production.yml` (#540 hanterar 429 som "EJ verifierad")
-- `docs/operations/monitoring.md` och `deployment.md` (övervaknings-URL:en är inaktuell), `scripts/seed-staging-demo.sh`
-- Dependabot-PR:erna #577–#581
+- `.github/workflows/quality-gates.yml`, `.github/workflows/deploy-production.yml` (#540 hanterar 429 som "EJ verifierad"), `supabase/config.toml`
+- `scripts/seed-demo-provider.ts`, `scripts/seed-staging-demo.sh`, `docs/specifications/business-rules/booking-payment.md`, `docs/specifications/contracts/booking-payment-scenarios.md`
+- `docs/operations/monitoring.md` och `deployment.md` (övervaknings-URL:en är inaktuell); Dependabot-PR:erna #577–#581
