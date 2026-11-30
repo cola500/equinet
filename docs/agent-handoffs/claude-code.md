@@ -1,10 +1,10 @@
 ---
 title: "Claude Code – överlämning"
-description: "Claude Codes tillfälliga överlämning i pågående sprint"
+description: "Claude Codes tillfälliga överlämning: hälsocheck 2026-11-30, uppföljning och låsning av Supabase CLI i CI"
 category: sprint
 status: active
-last_updated: 2026-10-30
-tags: [agents, collaboration, handoff]
+last_updated: 2026-11-30
+tags: [agents, collaboration, handoff, operations, health-check, ci]
 sections:
   - Gjort
   - Verifierat
@@ -16,39 +16,46 @@ sections:
 
 # Claude Code – överlämning
 
-**Senast uppdaterad:** 2026-10-30\
-**Aktuell uppgift:** Retro för C3/C2-slicen och piloten med specifikationsdriven utveckling.\
-**Branch eller worktree:** `docs/backlog-journal-och-c3-c2-retro` (från `main` `996a6262`), committad och pushad med PR\
-**Status:** Codex har granskat retron (se `codex.md`) och de tre rättelserna är införda. Retron committas som `draft` på Johans begäran; processbesluten 3a–3e är fortfarande öppna.
+**Senast uppdaterad:** 2026-11-30\
+**Aktuell uppgift:** Hälsocheck av staging och prod, uppföljning och D1 (låsa Supabase CLI i CI).\
+**Branch eller worktree:** `ci/pin-supabase-cli` (från `main` `19709ee4`). PR: se nedan. Får inte mergas utan Johan.\
+**Status:** D1 genomförd i en PR och väntar på Quality Gate. Brandväggen, releasekandidaten, omseedningen och betaltestet väntar på beslut från Johan.
 
 ## Gjort
 
-- Skrivit `docs/retrospectives/2026-10-24-c3-c2-sdd-pilot-retro.md` (status `draft`) med två perspektiv: slicens resultat och arbetssättet.
-- Ingen produktkod ändrad.
+- Hälsocheck och uppföljning med enbart läsande kontroller via Vercel, Supabase, Stripe-sandbox, GitHub, Gmail (UptimeRobot) och Playwright.
+- D1: `quality-gates.yml` har fått `env.SUPABASE_CLI_VERSION: "2.122.0"`, och alla 9 anrop av `npx supabase` använder den. Inget annat är ändrat.
 
 ## Verifierat
 
-- `[läst]` PR #570: 10 commits, PLAN 08:47Z → Codex godkänd 10:05Z, mergad 10:25Z; 69 filer, +2648/−193. CI grön på alla jobb.
-- `[läst]` Alla 13 beslutade scenarier i slicen (SC-BOOK-001–008, SC-PAY-001–005) har test med scenario-ID. SC-PAY-006 är en obeslutad fråga och ingår inte bland dem.
-- `[läst]` Den vertikala E2E-specen `e2e/payment.spec.ts` körs **inte** i CI (bara `test:e2e:smoke`). `offline-mutations.spec.ts` körs i CI via projektet `offline-chromium` (rättat efter Codex granskning, verifierat i `playwright.config.ts` och `quality-gates.yml`).
-- `[läst]` Johans föreslagna spårbarhetskontroll var redan uppfylld i kontraktet före RED och hade inte fångat något av fynden som kostade omtag.
+- `[läst]` CI är grön med CLI 2.122.0 på `main` 2026-10-31 ([körning 41184696477](https://github.com/cola500/equinet/actions/runs/41184696477)). Den fallerar med 3.0.0 från 2026-11-02 ([41544051145](https://github.com/cola500/equinet/actions/runs/41544051145)) och med 3.3.0 ([45287232224](https://github.com/cola500/equinet/actions/runs/45287232224)). Felet: `inbucket in supabase/config.toml is no longer supported`. Körningarna tar samma väg fram till `npx supabase start`, och PR-branchen är `main` plus bara en beroendeuppdatering. Branch protection kräver `Quality Gate Passed`, så alla merges blockeras (#581 `BLOCKED`).
+- `[körd]` Prod: UptimeRobot (monitor 802197408) kontrollerar `https://equinet-app.vercel.app/api/health`. Ett vanligt anrop ger `429` med `x-vercel-mitigated: challenge`, både där och på custom-domänen.
+- `[läst]` UptimeRobot visar 0 % upptid i oktober. Senaste DOWN-larmet kom 2026-04-05 och inget UP-larm har kommit sedan dess. Prod har alltså i praktiken saknat extern övervakning i cirka 8 månader. Attack Challenge Mode är dokumenterat PÅ (`production-deploy-plan.md`), men varför det slogs på är inte dokumenterat.
+- `[läst]` Staging och prod kör `6c33337f`, och `main` (`19709ee4`) ligger 74 commits före. Seeden räknar datumen utifrån dagens datum, så en omkörning ger kommande bokningar.
+- `[körd]` Staging har 0 rader i `Payment`, alltså har genomförande → betalning aldrig provats där. Stripe-sandboxen delas med lokal utveckling och E2E: dess senaste betalningar hör till bokningar som inte finns på staging.
+- Inte verifierat: `PAYMENT_PROVIDER` på staging (dokumentationen säger emot sig själv), Vercels brandväggskonfiguration och om bypass-regler finns på Hobby-planen.
 
 ## Beslut eller frågor till Johan
 
-1. **Verifierat:** slicen följer reglerna och är grön i CI. Specifikationerna tvingade fram fyra produktbeslut före kod, och Codex hittade tre tekniska risker före RED.
-2. **Osäkert:** tidsbesparingen kan inte mätas, eftersom det saknas en baslinje. Tokenåtgången för huvudsessionen är inte mätt. Nyttan av scenario-ID:n vid senare felsökning är inte prövad.
-3. **Beslut:** (a) behålla i förenklad form? (b) göra `docs/specifications/README.md` permanent? (c) antagandekontroll, spårbarhetskontroll eller båda? (d) nästa pilot: C1 (kräver Q-PAY-003/004) eller ombokningsfönstret? (e) vilka tekniska uppföljningar till backloggen?
-4. **Rekommendation:** Behåll arbetssättet men gör implementationskontraktet kortare. Det som kostade omtag den här gången var oprövade antaganden: dataformat mellan lager, samtidiga skrivningar och en testmiljö som rörde Stripe. Saknad spårbarhet var inte problemet. Inför därför en kort antagandekontroll före RED. Ta C1 som nästa pilot om du kan besluta beloppsfrågorna, annars ombokningsfönstret.
-5. **Kan fortsätta utan beslut:** Codex oberoende granskning av retroutkastet. De tekniska uppföljningarna (E2E-inloggningar och betalspecen i CI) kan förberedas som backlogg-rader.
+1. **Verifierat:** CI-felet kommer från den olåsta CLI-versionen. UptimeRobot är blind för prod. Betalflödet är aldrig provat på staging.
+2. **Osäkert:** varför Attack Challenge Mode slogs på, om CLI 3.x har fler brytande ändringar och vilket värde `PAYMENT_PROVIDER` har på staging.
+3. **Beslut:** D1 är tagen (ja). Kvar: D2 brandväggen (A: bypass för UptimeRobot, B: läget av, C: oförändrat), D3 releasekandidat, D4 omseedning och skrivande betaltest på staging.
+4. **Rekommendation:** merga CI-lagningen när den är grön. Titta sedan i Firewall-vyn innan D2. Ta därefter releasekandidaten på staging, med omseedning och verifiering, och prod sist.
+5. **Kan fortsätta utan beslut:** läsande env-audit och `vercel firewall status` efter `vercel login`.
 
 ## Rekommenderat nästa steg
 
-- Johan: beslut 3a–3e. Därefter sätts retron till `active` och `docs/specifications/README.md` uppdateras vid behov.
+1. Vänta på Quality Gate i PR:en. Kontrollera i loggen att `supabase@2.122.0` används och att Migration From Scratch går ända till `verify:local-storage-buckets`.
+2. Efter merge: kommentera `@dependabot rebase` på #577–#581.
+3. Senare: uppgradera till CLI 3.x tillsammans med `[inbucket]` → `[local_smtp]` i en egen PR.
 
 ## Rör inte
 
-- Produktkod, affärsregler och scenarier.
+- Brandväggen, prod-env, produktionsdata och stagingdata tills Johan har beslutat om D2–D4.
+- Equinet-tabellerna i det delade Supabase-projektet `zzdamokfeenencuggjjp`.
 
 ## Relaterade filer och PR
 
-- `docs/retrospectives/2026-10-24-c3-c2-sdd-pilot-retro.md`; PR #569, #570.
+- `.github/workflows/quality-gates.yml`, `supabase/config.toml`, `.github/workflows/deploy-production.yml` (#540 hanterar 429 som "EJ verifierad")
+- `docs/operations/monitoring.md` och `deployment.md` (övervaknings-URL:en är inaktuell), `scripts/seed-staging-demo.sh`
+- Dependabot-PR:erna #577–#581
