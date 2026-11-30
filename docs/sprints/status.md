@@ -16,6 +16,8 @@ sections:
 
 > **Instruktion:** Uppdatera denna fil vid varje commit. Tech lead laser den for review och koordinering.
 
+> **Ny sprint?** Utgå från [SPRINT-TEMPLATE.md](SPRINT-TEMPLATE.md), mallen för specifikationsdrivna sprintar. Första exempel: [Återställningssprint – november 2026](aterstallning-2026-11.md).
+
 ## Aktiv sprint
 
 > **Nuläge (2026-06-07):** Ingen numrerad sprint pågår. Arbetet sedan S67 körs som **ad-hoc slices** (t.ex. Dagens rutt, CI-gate på staging, backlog-hygien — PR #367–373) och spåras i den kanoniska **[backlog.md](backlog.md)** ("Aktiva produktspår" + "Arkiv / Done"). Senast avslutade numrerade sprint: **S67**.
