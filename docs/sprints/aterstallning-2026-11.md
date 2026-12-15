@@ -2,7 +2,7 @@
 title: "Återställningssprint – november 2026"
 description: "Återställ CI, återfå extern övervakning av produktionen och verifiera en namngiven releasekandidat på staging inför ett separat produktionsbeslut"
 category: sprint
-status: draft
+status: active
 last_updated: 2026-11-30
 tags: [operations, ci, monitoring, staging, release, booking, payment]
 depends_on:
@@ -26,9 +26,10 @@ sections:
 
 # Återställningssprint – november 2026
 
-> **Status: Planerad (2026-11-30).** Sprintstart väntar på Johans besked. D1 är
-> genomförd: [#582](https://github.com/cola500/equinet/pull/582) är mergad och
-> SC-OPS-001 är verifierat på `main`. D2–D4 väntar på beslut.
+> **Status: Pågår (startad 2026-11-30).** D1 är genomförd:
+> [#582](https://github.com/cola500/equinet/pull/582) är mergad och SC-OPS-001 är
+> verifierat på `main`. Läsande kontroller inför D2 och D3 pågår. Ändringar i
+> övervakningen, stagingdeploy, omseedning och betaltest kräver separata klartecken.
 
 ## Sprintmål
 
@@ -53,7 +54,7 @@ Kontrollera aktuellt läge när arbetet tas upp.
 | Scenario | Givet och när | Förväntat utfall | Leveransbevis | Status |
 |---|---|---|---|---|
 | SC-OPS-001 · CI | När den senaste committen i #582 verifieras, och igen på `main` efter merge | Alla jobb i Quality Gates passerar, inklusive Migration From Scratch, E2E, Offline E2E Smoke och `Quality Gate Passed`. | Länk till körningen för exakt SHA, både på PR:en och på `main`. Loggar som visar `supabase@2.122.0` i jobben som startar Supabase och `Image: ubuntu-24.04` i E2E och Offline E2E. Migration From Scratch kör avsiktligt på `ubuntu-latest`. | **Verifierat 2026-11-30.** Se "Belägg för SC-OPS-001". |
-| SC-OPS-002 · Prodövervakning | När den faktiska externa monitorn anropar den produktions-URL som beslutats i D2 | Monitorn får applikationens friska svar (`200` med `"status":"ok"`). En challenge, ett fel eller ett annat svar klassas som avvikelse och leder till larm enligt monitorns inställningar. | Se "Underlag för SC-OPS-002". | Ej påbörjat, väntar på D2 |
+| SC-OPS-002 · Prodövervakning | När den faktiska externa monitorn anropar den produktions-URL som beslutats i D2 | Monitorn får applikationens friska svar (`200` med `"status":"ok"`). En challenge, ett fel eller ett annat svar klassas som avvikelse och leder till larm enligt monitorns inställningar. | Se "Underlag för SC-OPS-002". | Pågår: läsande kontroller inför D2 |
 | SC-OPS-003 · Stagingdemo | När den godkända kandidatens SHA är deployad till staging och demodatan är omseedad | Demoleverantören kan öppna kalender, bokningar, kundregister och Dagens rutt med planerade stopp. Demokunden kan öppna bokningsvyn. | Se "Stagingdeploy av kandidaten" och "Underlag för SC-OPS-003". | Ej påbörjat, väntar på D3 och D4 |
 | SC-OPS-004 · Genomförande och betalning | När två demobokningar provas på samma staging-SHA: en före sluttid och en som har passerat sluttid | Före sluttiden nekas genomförande, och betalning erbjuds inte. Efter sluttiden kan leverantören markera bokningen som genomförd och kunden slutföra betalningen med stagingens faktiska testgateway. | Se "Underlag för SC-OPS-004". | Ej påbörjat, väntar på D3 och D4 |
 
