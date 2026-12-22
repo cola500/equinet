@@ -3,7 +3,7 @@ title: "Produktbacklog"
 description: "Kanonisk backlog för Equinet. Alla kända stories, uppgifter och beslut. status.md pekar hit; roadmap.md är den strategiska vyn."
 category: sprint
 status: active
-last_updated: 2026-10-30
+last_updated: 2026-12-22
 tags: [backlog, roadmap, planning]
 sections:
   - Aktiva produktspår
@@ -103,6 +103,12 @@ Samlade produkt-/strategibeslut som väntar på Johan. Tills beslut: inget arbet
 | Production Monitoring (ingår i D5) | M | Alerting/observability för betalningar (failed payments, webhook-fel, dedup-anomalier) via Sentry/loggar + larm. Ingår i readiness-slice D5. R3 visade att `logger` inte skickar fel till Sentry. | Vid/före live |
 | Fixa fire-and-forget i AuthService + övriga notifiers | 1-2h | `AuthService.requestPasswordReset` skickar `emailService.sendPasswordReset(...).catch(() => {})` och returnerar direkt. På Fluid Compute kan instansen termineras innan fetch slutförs → mail skickas aldrig. **Bevis 2026-04-30**: 2 av 3 password-reset-mail nådde aldrig Resend. Fix: `await waitUntil(...)` från `@vercel/functions` eller blockerande `await`. Audit alla `.catch(() => {})` i `src/`. |
 | CI-guard: kräv icke-tom APP_URL i prod-build | 1-2h | `APP_URL` saknades i Vercel prod-env i månader → email-länkar pekade på localhost. `scripts/check-prod-env.ts` verifierar att vars finns men inte att de har värde. Lägg till non-empty-check i `prebuild` när `VERCEL_ENV=production` (APP_URL, DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL, RESEND_API_KEY, STRIPE_SECRET_KEY). |
+| Utred missade påminnelser (cron stoppad av brandväggen) | S | Fynd 2026-12-22: geo-regeln i Vercels brandvägg utmanade `vercel-cron/1.0`, så `/api/cron/booking-reminders` och `/api/cron/send-reminders` fick challenge i stället för att köras. Rättat samma dag (D2). Okänt hur länge, eftersom Hobby-planen bara visar 24 timmar. Utred i Resends logg eller i databasen om påminnelser har uteblivit och om något behöver skickas i efterhand. Verifiera att båda jobben går igenom 2026-12-23. | Nu |
+| Quality Gates körs inte på `main` efter Dependabots auto-merge | S | Fynd 2026-12-22: 8 Dependabot-PR:er (#580–#591) auto-mergades av `github-actions` efter gröna PR-grindar, men en sådan merge startar ingen push-körning. Senaste körningen på `main` är `9da3a961`, och `deploy-production.yml` kräver en körning för exakt den SHA som ska deployas, så HEAD på `main` är inte deploybar. Alternativ: lägg till `workflow_dispatch` i `quality-gates.yml`, eller låt auto-merge-flödet starta grinden efter merge. | Före D3 |
+| Håll UptimeRobots IP-lista i brandväggsregeln aktuell | XS | Geo-regeln undantar UptimeRobots 206 adresser (tre `ip_address`-villkor, Vercel tar högst cirka 75 värden per villkor). Listan ändras ibland. Hälsocheck-skillen jämför mot `https://uptimerobot.com/inc/files/ips/IPv4andIPv6.txt`. | Vid avvikelse i hälsochecken |
+| Okänt värdnamn `equinet-app-test.johanlindengard.com` | XS | Fynd 2026-12-22: 66 anrop på ett dygn (mest skannrar) till ett värdnamn som inte finns i någon driftguide. Ta reda på vilket projekt och vilken deployment det pekar på, och ta bort det eller dokumentera det. | Nu |
+| Vercel Web Analytics ger 404 i prod | XS | Fynd 2026-12-22: `/_vercel/insights/script.js` ger 404 i produktion, så Web Analytics är inte aktiverat för `equinet-app`. Aktivera det eller ta bort `<Analytics />`. | Vid tillfälle |
+| Staging-demons Dagens rutt är tom | XS | Fynd 2026-12-22: demoseeden lägger bokningar relativt till seeddatumet, så Dagens rutt visar "Inga bokningar idag". Ingår i omseedningen i D4 (SC-OPS-003). | D4 |
 
 ---
 

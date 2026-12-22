@@ -3,7 +3,7 @@ title: "Återställningssprint – november 2026"
 description: "Återställ CI, återfå extern övervakning av produktionen och verifiera en namngiven releasekandidat på staging inför ett separat produktionsbeslut"
 category: sprint
 status: active
-last_updated: 2026-11-30
+last_updated: 2026-12-22
 tags: [operations, ci, monitoring, staging, release, booking, payment]
 depends_on:
   - docs/specifications/business-rules/booking-payment.md
@@ -28,8 +28,9 @@ sections:
 
 > **Status: Pågår (startad 2026-11-30).** D1 är genomförd:
 > [#582](https://github.com/cola500/equinet/pull/582) är mergad och SC-OPS-001 är
-> verifierat på `main`. Läsande kontroller inför D2 och D3 pågår. Ändringar i
-> övervakningen, stagingdeploy, omseedning och betaltest kräver separata klartecken.
+> verifierat på `main`. D2 är genomförd 2026-12-22: brandväggsregeln är rättad och
+> monitorn är UP. Verifieringen av SC-OPS-002 (ett dygn och larmvägen) pågår. Stagingdeploy,
+> omseedning och betaltest kräver separata klartecken.
 
 ## Sprintmål
 
@@ -54,7 +55,7 @@ Kontrollera aktuellt läge när arbetet tas upp.
 | Scenario | Givet och när | Förväntat utfall | Leveransbevis | Status |
 |---|---|---|---|---|
 | SC-OPS-001 · CI | När den senaste committen i #582 verifieras, och igen på `main` efter merge | Alla jobb i Quality Gates passerar, inklusive Migration From Scratch, E2E, Offline E2E Smoke och `Quality Gate Passed`. | Länk till körningen för exakt SHA, både på PR:en och på `main`. Loggar som visar `supabase@2.122.0` i jobben som startar Supabase och `Image: ubuntu-24.04` i E2E och Offline E2E. Migration From Scratch kör avsiktligt på `ubuntu-latest`. | **Verifierat 2026-11-30.** Se "Belägg för SC-OPS-001". |
-| SC-OPS-002 · Prodövervakning | När den faktiska externa monitorn anropar den produktions-URL som beslutats i D2 | Monitorn får applikationens friska svar (`200` med `"status":"ok"`). En challenge, ett fel eller ett annat svar klassas som avvikelse och leder till larm enligt monitorns inställningar. | Se "Underlag för SC-OPS-002". | Pågår: läsande kontroller inför D2 |
+| SC-OPS-002 · Prodövervakning | När den faktiska externa monitorn anropar den produktions-URL som beslutats i D2 | Monitorn får applikationens friska svar (`200` med `"status":"ok"`). En challenge, ett fel eller ett annat svar klassas som avvikelse och leder till larm enligt monitorns inställningar. | Se "Underlag för SC-OPS-002" och "Utfall D2". | Ändring genomförd 2026-12-22, monitorn UP; ett dygn och larmvägen återstår |
 | SC-OPS-003 · Stagingdemo | När den godkända kandidatens SHA är deployad till staging och demodatan är omseedad | Demoleverantören kan öppna kalender, bokningar, kundregister och Dagens rutt med planerade stopp. Demokunden kan öppna bokningsvyn. | Se "Stagingdeploy av kandidaten" och "Underlag för SC-OPS-003". | Ej påbörjat, väntar på D3 och D4 |
 | SC-OPS-004 · Genomförande och betalning | När två demobokningar provas på samma staging-SHA: en före sluttid och en som har passerat sluttid | Före sluttiden nekas genomförande, och betalning erbjuds inte. Efter sluttiden kan leverantören markera bokningen som genomförd och kunden slutföra betalningen med stagingens faktiska testgateway. | Se "Underlag för SC-OPS-004". | Ej påbörjat, väntar på D3 och D4 |
 
@@ -106,6 +107,40 @@ Konsekvenserna redovisas före beslutet. Ingen konfiguration ändras innan dess.
 3. Larmvägen bevisas med monitorns egen testfunktion om sådan finns. Annars görs en isolerad kontroll som Johan godkänner, till exempel en tillfällig andra monitor mot en URL som säkert inte svarar `"status":"ok"`, som får larma och sedan tas bort.
 4. **Bevis:** skärmbild eller export av monitorhistoriken och larmet, med tidpunkter, och den beslutade konfigurationen (utan hemligheter).
 
+### Utfall D2 (2026-12-22)
+
+**Rotorsak (läst via `vercel firewall`):** Attack Challenge Mode var **av**. Challengen kom från den egna regeln "Geo-block non-EU traffic", som använde villkorstypen `region` med landskoder. `region` betyder Vercels serverregion (till exempel `arn1`), inte besökarens land, så villkoret "inte någon av SE, NO, …" stämde in på alla anrop. All trafik utmanades, även:
+
+- svenska besökare och `manifest.webmanifest`
+- `vercel-cron/1.0` på `/api/cron/booking-reminders` och `/api/cron/send-reminders`, så produktionens påminnelsejobb stoppades (hur länge går inte att se på Hobby-planen, uppföljning i backloggen)
+- UptimeRobot, vars kontroller kommer från Nordamerika
+
+Vercels inbyggda DDoS-skydd (`sys_dos_mitigation`) utmanade samtidigt skannrar mot `/.env` och liknande. Det är väntat och berördes inte.
+
+**Beslut:** Johan valde A. Eftersom "System bypass" kräver Pro och Hobby-planen redan använder sina tre egna regler genomfördes A i den befintliga regeln.
+
+**Ändring i brandväggen** (Johan publicerade 09:25 UTC). Regeln ger Challenge bara när alla villkor stämmer:
+
+1. `geo_country` är inte något av EU/EES-länderna, Storbritannien eller Schweiz (samma 32 länder som tidigare).
+2. Sökvägen börjar inte med `/api/cron` (routerna skyddas av `CRON_SECRET`).
+3. IP-adressen finns inte i UptimeRobots officiella lista (206 adresser fördelade på tre villkor; Vercel tar högst cirka 75 värden per villkor).
+
+**Ändring i monitor 802197408:**
+
+- URL: `https://equinet.johanlindengard.com/api/health`
+- metod `GET`, bara 2xx räknas som uppe
+- region `na` och intervall 5 minuter, oförändrade
+
+Nyckelordet `"status":"ok"` kräver monitortypen KEYWORD, och typen går inte att byta på en befintlig monitor. Hälsokontrollen svarar `503` när databasen är nere, så kravet på 2xx fångar samma fel.
+
+**Verifierat 2026-12-22:**
+
+- `[körd]` 09:26Z: `/`, `/login`, `/api/health` och `manifest.webmanifest` svarar `200` på både custom-domänen och `equinet-app.vercel.app`.
+- `[läst]` Brandväggens trafik: UptimeRobots anrop till `/api/health` får `allow`.
+- `[läst]` UptimeRobot: monitorn gick från DOWN (261 dagar) till UP cirka 09:31Z.
+
+**Återstår för SC-OPS-002:** ett dygn med 100 % upptid och rimliga svarstider, att UP-larmet nått larmkontakten och att larmvägen bevisas (punkt 1–4 ovan). Bekräfta även att cron-jobben går igenom 2026-12-23.
+
 ### Underlag för SC-OPS-003
 
 - **Omseedning:** `bash scripts/seed-staging-demo.sh --dry-run`, sedan en full körning efter Johans klartecken (D4). Johan matar in databas-URL:en.
@@ -143,7 +178,7 @@ Scenarierna finns i [booking-payment-scenarios.md](../specifications/contracts/b
 ## Ordning och beslut
 
 1. **D1 – CI. Genomförd 2026-11-30.** #582 är mergad till `main` som `1886241d`. [Quality Gates på `main`](https://github.com/cola500/equinet/actions/runs/46451034401) är grön, och SC-OPS-001 är verifierat. Dependabot-PR:erna #577–#581 hanteras utanför sprinten.
-2. **D2 – övervakning.** Läsande undersökning med den åtkomst som beskrivs ovan, sedan en minsta ändring som Johan väljer. Verifiering från den faktiska monitorn (SC-OPS-002).
+2. **D2 – övervakning. Ändring genomförd 2026-12-22** (alternativ A, se "Utfall D2"). Verifieringen från den faktiska monitorn (SC-OPS-002) pågår.
 3. **D3 – kandidat.** Exakt SHA efter CI-lagningen. Johan godkänner, och deployen till staging görs och registreras.
 4. **D4 – stagingdata och betaltest.** Separata klartecken för omseedningen (SC-OPS-003) och för det skrivande betaltestet, inklusive B2 (SC-OPS-004). Bekräfta före start vilken databas och vilka poster som påverkas, och vilken gateway som används.
 
