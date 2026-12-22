@@ -101,6 +101,8 @@ DerivedData/
 # Tracked project skills (implement, retro, ...) stay tracked regardless.
 .claude/skills/*
 skills-lock.json
+# Project skills created after the glob above need an explicit re-include
+!.claude/skills/equinet-health-check/
 
 # BMAD + Impeccable (experimental dev tooling, see docs/guides/ai-dev-tools.md)
 !.claude/skills/bmad-*/
