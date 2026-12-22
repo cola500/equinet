@@ -2,9 +2,9 @@
 title: "Monitoring & Loggning"
 description: "Oversikt av overvakningsverktyg, loggning, viktiga metrics och kanda begransningar"
 category: operations
-tags: [monitoring, logging, vercel, supabase, sentry, cron]
+tags: [monitoring, logging, vercel, supabase, sentry, cron, uptimerobot, firewall]
 status: active
-last_updated: 2026-04-11
+last_updated: 2026-12-22
 related:
   - deployment.md
   - incident-runbook.md
@@ -43,19 +43,20 @@ sections:
 | Slow queries | Supabase Dashboard -> Database -> Query Performance |
 | Storage-anvandning | Supabase Dashboard -> Storage |
 
-### Uptime-monitoring (Betterstack)
+### Uptime-monitoring (UptimeRobot)
 
-| Vad | Hur |
+| Vad | Värde (2026-12-22) |
 |-----|-----|
-| Endpoint | `https://equinet.vercel.app/api/health` |
-| Intervall | 5 minuter |
-| Alert-kanal | E-post till Johan |
+| Monitor | UptimeRobot 802197408, typ HTTP |
+| Endpoint | `GET https://equinet.johanlindengard.com/api/health`, 2xx räknas som uppe (`503` när databasen är nere) |
+| Intervall och region | 5 minuter, Nordamerika (`na`) |
+| Alert-kanal | E-post till Johan, plus månadsrapport |
 
-**Setup-steg:**
-1. Skapa konto pa [betterstack.com](https://betterstack.com) (gratis plan)
-2. Lagg till monitor: URL = `https://equinet.vercel.app/api/health`, intervall = 5 min
-3. Konfigurera alert-kanal (e-post)
-4. Verifiera att monitorn ar gron
+**Beroende på Vercels brandvägg:** regeln "Geo-block non-EU traffic" i `equinet-app` ger Challenge till trafik utanför EU/EES, Storbritannien och Schweiz. UptimeRobots adresser och `/api/cron` är undantagna. Challenge besvaras med `429` och `x-vercel-mitigated: challenge`, vilket monitorn ser som nere. Om monitorn går ned utan att appen gör det: kontrollera först brandväggen (`vercel firewall traffic list --project equinet-app --action challenge --dimension rule --dimension user-agent`) och om UptimeRobots IP-lista (`https://uptimerobot.com/inc/files/ips/IPv4andIPv6.txt`) har ändrats. Se [Utfall D2](../sprints/aterstallning-2026-11.md#utfall-d2-2026-12-22).
+
+**Fallgrop:** villkorstypen `region` i Vercels brandvägg betyder Vercels serverregion (`arn1`, `fra1`), inte land. Land heter `geo_country`. Felet gjorde att regeln utmanade all trafik, även cron-jobben, fram till 2026-12-22.
+
+Den återkommande läsande kontrollen görs med skillen `/equinet-health-check`.
 
 ### Stripe webhook alerting
 
@@ -157,7 +158,7 @@ Cron-jobb autentiseras med `CRON_SECRET` (Bearer token).
 ## Kanda begransningar
 
 1. **Ingen centraliserad logg-aggregering** -- loggar lever i Vercel och forsvinner efter 24h-7d beroende pa plan
-2. **Uptime-alerting via Betterstack** -- grundlaggande, men saknar anpassade troskelvarningar
+2. **Uptime-alerting via UptimeRobot** -- grundläggande, kontroller bara från Nordamerika och beroende av undantaget i brandväggen
 3. **Sentry ar forberett men inte fullt aktiverat** -- DSN konfigurerad men klientintegration behover slutforas
 4. **Ingen APM (Application Performance Monitoring)** -- saknar distribuerade traces over tjanstgranser
 
@@ -165,4 +166,4 @@ Cron-jobb autentiseras med `CRON_SECRET` (Bearer token).
 
 ---
 
-*Senast uppdaterad: 2026-04-11*
+*Senast uppdaterad: 2026-12-22*

@@ -3,7 +3,7 @@ title: "Sprint Status -- Live"
 description: "Delad statusfil som alla Claude-sessioner uppdaterar vid commit"
 category: sprint
 status: active
-last_updated: 2026-11-30
+last_updated: 2026-12-22
 sections:
   - Aktiv sprint
   - Tidigare sprintar
@@ -30,7 +30,7 @@ sections:
 |---|---|
 | D1 – CI | **done.** [#582](https://github.com/cola500/equinet/pull/582) mergad som `1886241d`; [Quality Gates på `main`](https://github.com/cola500/equinet/actions/runs/46451034401) grön |
 | SC-OPS-001 · CI | **verifierat** 2026-11-30 (`supabase@2.122.0`, E2E och Offline E2E på `ubuntu-24.04`) |
-| D2 / SC-OPS-002 · prodövervakning | pågår: läsande kontroller; väntar på läsåtkomst (UptimeRobot, Vercel Firewall) och Johans beslut |
+| D2 / SC-OPS-002 · prodövervakning | **ändring genomförd** 2026-12-22 (A): brandväggsregeln rättad (`region` → `geo_country`, undantag för cron och UptimeRobot), monitorn UP. Ett dygn och larmvägen återstår. Se [Utfall D2](aterstallning-2026-11.md#utfall-d2-2026-12-22) |
 | D3 – kandidat-SHA och stagingdeploy | väntar på Johans beslut |
 | D4 / SC-OPS-003, SC-OPS-004 · stagingdemo, genomförande och betalning | väntar på D3 och separata klartecken |
 
